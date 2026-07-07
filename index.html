@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>DESK SNAPSHOT</title>
+
+<!-- PWA / Apple ecosystem -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a0e14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Desk">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+
+<style>
+  :root{
+    --bg:#0a0e14; --panel:#10161f; --panel-edge:#1c2735;
+    --amber:#f5a623; --amber-dim:#8a6420;
+    --txt:#c9d4e0; --txt-dim:#5f7186;
+    --up:#3ddc84; --dn:#ff5252; --warn:#ffb84d;
+    --mono:ui-monospace,'SF Mono','Cascadia Mono','Roboto Mono',Menlo,Consolas,monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--txt);font-family:var(--mono);font-size:13px;line-height:1.45;
+    padding-bottom:40px;padding-top:env(safe-area-inset-top)}
+  ::selection{background:var(--amber);color:#000}
+
+  header{border-bottom:1px solid var(--panel-edge);padding:14px 18px 10px;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 20px}
+  header h1{font-size:15px;letter-spacing:.22em;color:var(--amber);font-weight:700}
+  header .asof{color:var(--txt-dim);font-size:11px}
+  .net{margin-left:auto;font-size:10px;letter-spacing:.08em;padding:2px 8px;border:1px solid var(--panel-edge)}
+  .net.on{color:var(--up);border-color:var(--up)} .net.off{color:var(--dn);border-color:var(--dn)}
+
+  .stale-banner{background:#2a1f0a;border:1px solid var(--amber-dim);color:var(--warn);padding:8px 18px;font-size:11.5px}
+  .stale-banner b{color:var(--amber)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:12px;padding:14px 18px}
+  .panel{background:var(--panel);border:1px solid var(--panel-edge)}
+  .panel-head{display:flex;justify-content:space-between;align-items:baseline;padding:9px 12px 7px;border-bottom:1px solid var(--panel-edge)}
+  .panel-head h2{font-size:12px;letter-spacing:.18em;color:var(--amber);font-weight:700}
+  .panel-head .px{font-size:16px;font-weight:700;color:#fff}
+  .panel-body{padding:10px 12px 12px}
+
+  .row{display:flex;justify-content:space-between;gap:12px;padding:3.5px 0;border-bottom:1px dotted #1a2432}
+  .row:last-of-type{border-bottom:none}
+  .row .k{color:var(--txt-dim);flex-shrink:0}
+  .row .v{text-align:right}
+  .up{color:var(--up)} .dn{color:var(--dn)} .warn{color:var(--warn)}
+
+  .stamp{margin-top:9px;padding-top:7px;border-top:1px solid var(--panel-edge);font-size:10px;color:var(--txt-dim);line-height:1.6}
+  .stamp b{color:var(--amber-dim)}
+
+  .tv-shell{position:relative;min-height:220px;background:#0c1119;border-bottom:1px solid var(--panel-edge)}
+  .tv-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--txt-dim);font-size:11px;padding:20px;z-index:0}
+  .tv-fallback span{max-width:280px}
+  .tv-tape{min-height:46px}
+  .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-right:6px;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  @media (prefers-reduced-motion: reduce){.live-dot{animation:none}}
+
+  .wide{grid-column:1/-1}
+  .commentary p{margin:6px 0;font-size:12.5px}
+  .commentary .tag{color:var(--amber);letter-spacing:.1em;font-size:11px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{color:var(--txt-dim);text-align:left;font-weight:400;letter-spacing:.08em;border-bottom:1px solid var(--panel-edge);padding:4px 8px 6px;font-size:10.5px}
+  td{padding:5px 8px;border-bottom:1px dotted #1a2432}
+  tr:last-child td{border-bottom:none}
+  .conf{font-size:10px;padding:1px 5px;border:1px solid var(--panel-edge);color:var(--txt-dim)}
+  .conf.c{border-color:var(--up);color:var(--up)}
+  .conf.l{border-color:var(--warn);color:var(--warn)}
+
+  #install-hint{display:none;background:#0f1a2a;border:1px solid #24405e;color:#8fb4d8;padding:8px 18px;font-size:11.5px}
+
+  @media (max-width:700px){.grid{grid-template-columns:1fr}header h1{font-size:13px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DESK SNAPSHOT</h1>
+  <span class="asof">OIL · GOLD · SILVER · PSX · EUR/USD</span>
+  <span class="net off" id="netstat">CHECKING…</span>
+</header>
+
+<div id="install-hint">
+  📌 Not installed yet. iPhone/iPad: Share → <b>Add to Home Screen</b>. Mac (Safari): File → <b>Add to Dock</b>. Windows (Edge/Chrome): install icon in the address bar.
+</div>
+
+<div class="stale-banner">
+  <b>TWO LAYERS.</b> <span class="live-dot"></span><b>LIVE layer</b> = TradingView charts/tape (streams FX ~real-time; futures/indices typically 10–15 min delayed on the free tier). <b>SNAPSHOT layer</b> = the analyst rows under each chart — hand-verified, frozen at <b>Thu 02 Jul US close / Fri 03 Jul PSX close</b>. Snapshot rows do NOT self-update; ask Claude to "refresh the board" and replace this file. US markets closed Fri 03 Jul (Jul 4th observed).
+</div>
+
+<div class="grid">
+
+  <!-- LIVE TAPE -->
+  <div class="panel wide">
+    <div class="panel-head"><h2><span class="live-dot"></span>LIVE TAPE — TRADINGVIEW</h2></div>
+    <div class="tv-shell tv-tape">
+      <div class="tv-fallback"><span>Tape not loading → you're offline or TradingView is blocked on this network.</span></div>
+      <div class="tradingview-widget-container" style="position:relative;z-index:1">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+        {"symbols":[
+          {"proName":"TVC:USOIL","title":"WTI"},
+          {"proName":"TVC:UKOIL","title":"BRENT"},
+          {"proName":"TVC:GOLD","title":"GOLD"},
+          {"proName":"TVC:SILVER","title":"SILVER"},
+          {"proName":"FX:EURUSD","title":"EURUSD"},
+          {"proName":"TVC:DXY","title":"DXY"},
+          {"proName":"TVC:US10Y","title":"US10Y"}],
+        "showSymbolLogo":false,"colorTheme":"dark","isTransparent":true,"displayMode":"adaptive","locale":"en"}
+        </script>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRUDE -->
+  <div class="panel">
+    <div class="panel-head"><h2>CRUDE OIL</h2><span class="px">WTI 68.78*</span></div>
+    <div class="tv-shell">
+      <div class="tv-fallback"><span>Chart unavailable — offline or blocked. Snapshot rows below unaffected.</span></div>
+      <div class="tradingview-widget-container" style="position:relative;z-index:1">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+        {"symbol":"TVC:USOIL","width":"100%","height":"220","locale":"en","dateRange":"3M","colorTheme":"dark","isTransparent":true,"autosize":false}
+        </script>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="row"><span class="k">Brent (03 Jul)</span><span class="v">72.10 <span class="up">+0.42%</span></span></div>
+      <div class="row"><span class="k">Brent 1-month</span><span class="v dn">−24.1%</span></div>
+      <div class="row"><span class="k">Brent−WTI spread</span><span class="v">≈ $3.3</span></div>
+      <div class="row"><span class="k">Hormuz flows</span><span class="v up">&gt;10 mb/d restored</span></div>
+      <div class="row"><span class="k">Saudi exports</span><span class="v">≈90% of pre-war baseline</span></div>
+      <div class="row"><span class="k">US-Iran talks</span><span class="v warn">Doha rounds via Qatar/Pakistan — progressing</span></div>
+      <div class="row"><span class="k">EIA weekly stocks</span><span class="v">next release Wed 08 Jul</span></div>
+      <div class="row"><span class="k">Iranian oil at sea</span><span class="v warn">sizable floating inventory building</span></div>
+      <div class="stamp"><b>SRC</b> TradingEconomics / Investing.com / EIA · <b>FROZEN</b> 02–03 Jul · *chart above is the live number<br><b>WATCH</b> ceasefire durability; floating Iranian barrels hitting market = further downside</div>
+    </div>
+  </div>
+
+  <!-- GOLD -->
+  <div class="panel">
+    <div class="panel-head"><h2>GOLD</h2><span class="px">4,187*</span></div>
+    <div class="tv-shell">
+      <div class="tv-fallback"><span>Chart unavailable — offline or blocked. Snapshot rows below unaffected.</span></div>
+      <div class="tradingview-widget-container" style="position:relative;z-index:1">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+        {"symbol":"TVC:GOLD","width":"100%","height":"220","locale":"en","dateRange":"3M","colorTheme":"dark","isTransparent":true,"autosize":false}
+        </script>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="row"><span class="k">Last session</span><span class="v up">+1.5% (3rd straight recovery day)</span></div>
+      <div class="row"><span class="k">DXY</span><span class="v">100.78 (52w: 95.55–101.80)</span></div>
+      <div class="row"><span class="k">US 10Y nominal</span><span class="v">4.46% (−2bp post-NFP)</span></div>
+      <div class="row"><span class="k">US CPI YoY</span><span class="v warn">4.2% → real 10Y ≈ +0.3%</span></div>
+      <div class="row"><span class="k">Fed Sep hike odds</span><span class="v">≈50% (was 64% pre-NFP)</span></div>
+      <div class="row"><span class="k">Driver</span><span class="v">weak NFP killed hike urgency → bid</span></div>
+      <div class="stamp"><b>SRC</b> Yahoo Fin / Investing.com / TradingEconomics · <b>FROZEN</b> 02 Jul close<br><b>WATCH</b> real-yield direction is the whole trade; CPI print mid-July</div>
+    </div>
+  </div>
+
+  <!-- SILVER -->
+  <div class="panel">
+    <div class="panel-head"><h2>SILVER</h2><span class="px">62.82*</span></div>
+    <div class="tv-shell">
+      <div class="tv-fallback"><span>Chart unavailable — offline or blocked. Snapshot rows below unaffected.</span></div>
+      <div class="tradingview-widget-container" style="position:relative;z-index:1">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+        {"symbol":"TVC:SILVER","width":"100%","height":"220","locale":"en","dateRange":"3M","colorTheme":"dark","isTransparent":true,"autosize":false}
+        </script>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="row"><span class="k">Last session</span><span class="v up">+2.87% — outpacing gold</span></div>
+      <div class="row"><span class="k">Gold/Silver ratio</span><span class="v">≈66.7 (silver-favourable regime)</span></div>
+      <div class="row"><span class="k">Copper (industrial read)</span><span class="v up">6.224 +0.89%</span></div>
+      <div class="row"><span class="k">Beta note</span><span class="v">high-beta to gold; same real-yield driver, bigger swings</span></div>
+      <div class="stamp"><b>SRC</b> Investing.com futures board · <b>FROZEN</b> 02 Jul close<br><b>WATCH</b> ratio &lt;65 = momentum extension; industrial PMI data</div>
+    </div>
+  </div>
+
+  <!-- EURUSD -->
+  <div class="panel">
+    <div class="panel-head"><h2>EUR/USD</h2><span class="px">≈1.1450*</span></div>
+    <div class="tv-shell">
+      <div class="tv-fallback"><span>Chart unavailable — offline or blocked. Snapshot rows below unaffected.</span></div>
+      <div class="tradingview-widget-container" style="position:relative;z-index:1">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-mini-symbol-overview.js" async>
+        {"symbol":"FX:EURUSD","width":"100%","height":"220","locale":"en","dateRange":"3M","colorTheme":"dark","isTransparent":true,"autosize":false}
+        </script>
+      </div>
+    </div>
+    <div class="panel-body">
+      <div class="row"><span class="k">Fed funds</span><span class="v">3.50–3.75% · hawkish hold (Warsh)</span></div>
+      <div class="row"><span class="k">ECB depo / refi</span><span class="v">2.25% / 2.40% (hiked 11 Jun)</span></div>
+      <div class="row"><span class="k">Differential</span><span class="v warn">150bp — the anchor</span></div>
+      <div class="row"><span class="k">US NFP Jun</span><span class="v dn">57K (big miss) · u-rate 4.2% on falling participation</span></div>
+      <div class="row"><span class="k">EZ CPI Jun</span><span class="v">2.8% (from 3.2%) · core 2.4% — both missed</span></div>
+      <div class="row"><span class="k">Lagarde @ Sintra</span><span class="v">dovish — 3rd hike priced out; 2nd hike still favoured</span></div>
+      <div class="row"><span class="k">Key levels</span><span class="v">1.1435 = 2026 low & 23.6% fib support · 1.15 cap</span></div>
+      <div class="stamp"><b>SRC</b> TradingEconomics / FXStreet / ECB · <b>FROZEN</b> 02–03 Jul<br><b>WATCH</b> both banks hawkish = range-bound; break of 1.1435 opens 1.11 handle</div>
+    </div>
+  </div>
+
+  <!-- PSX -->
+  <div class="panel">
+    <div class="panel-head"><h2>PSX / KSE-100</h2><span class="px">185,372</span></div>
+    <div class="panel-body" style="padding-top:12px">
+      <div class="row"><span class="k">Fri 03 Jul close</span><span class="v up">+851 pts / +0.46%</span></div>
+      <div class="row"><span class="k">1M / 1Y</span><span class="v up">+8.3% / +40.5%</span></div>
+      <div class="row"><span class="k">Leaders</span><span class="v">UBL · OGDC · FFC · MARI · PPL (+611 pts combined)</span></div>
+      <div class="row"><span class="k">Breadth</span><span class="v">256 up / 211 down · Rs42.6bn traded</span></div>
+      <div class="row"><span class="k">Valuation (AHL)</span><span class="v">P/E 8.3x trailing · 7.1x fwd · DY 6.1%</span></div>
+      <div class="row"><span class="k">PKR interbank</span><span class="v">278.12 (+0.01%)</span></div>
+      <div class="row"><span class="k">PK CPI Jun</span><span class="v up">11.07% (from 11.66%) → easing hopes</span></div>
+      <div class="row"><span class="k">Trade deficit FY26</span><span class="v dn">$39.47bn, +21.6% YoY (PBS)</span></div>
+      <div class="row"><span class="k">Macro driver</span><span class="v">lower oil = external account relief — the whole rally thesis</span></div>
+      <div class="stamp"><b>SRC</b> Business Recorder / Topline / AHL / PBS · <b>FROZEN</b> 03 Jul close<br><b>WATCH</b> SBP MPC stance vs 11.07% CPI; oil re-spike = thesis breaks · No reliable TradingView feed for PSX — snapshot-only by design</div>
+    </div>
+  </div>
+
+  <!-- RATES -->
+  <div class="panel">
+    <div class="panel-head"><h2>US RATES COMPLEX</h2><span class="px">10Y 4.46%</span></div>
+    <div class="panel-body" style="padding-top:12px">
+      <div class="row"><span class="k">3M bill</span><span class="v">3.77%</span></div>
+      <div class="row"><span class="k">5Y</span><span class="v">4.22%</span></div>
+      <div class="row"><span class="k">10Y</span><span class="v">4.46% (−2bp post-NFP)</span></div>
+      <div class="row"><span class="k">30Y</span><span class="v">4.98%</span></div>
+      <div class="row"><span class="k">2s10s</span><span class="v up">≈+31bp — positively sloped, steepened on NFP</span></div>
+      <div class="row"><span class="k">US PPI YoY (May)</span><span class="v dn">6.5% — pipeline pressure vs 4.2% CPI</span></div>
+      <div class="row"><span class="k">Warsh signal</span><span class="v">"no urgency to hike" — but refused forward guidance at Sintra</span></div>
+      <div class="row"><span class="k">Fiscal wildcard</span><span class="v warn">DC spending headlines pressuring long end</span></div>
+      <div class="stamp"><b>SRC</b> Investing.com / TradingEconomics / Reuters · <b>FROZEN</b> 02 Jul close<br><b>WATCH</b> long-end steepening = fiscal fear, not growth optimism</div>
+    </div>
+  </div>
+
+  <!-- CALENDAR -->
+  <div class="panel wide">
+    <div class="panel-head"><h2>EVENT RISK — NEXT 2 WEEKS</h2></div>
+    <div class="panel-body">
+      <table>
+        <tr><th>DATE</th><th>EVENT</th><th>HITS</th><th>CONFIDENCE</th></tr>
+        <tr><td>Wed 08 Jul</td><td>EIA Weekly Petroleum Status (wk ending 03 Jul)</td><td>Oil</td><td><span class="conf c">CERTAIN — EIA schedule</span></td></tr>
+        <tr><td>~Mid Jul</td><td>US CPI (June print)</td><td>Gold · Silver · EURUSD · Rates</td><td><span class="conf l">LIKELY — BLS usually 2nd week</span></td></tr>
+        <tr><td>Ongoing</td><td>US–Iran indirect talks, next Doha round "ASAP" per Qatar</td><td>Oil · PSX · everything</td><td><span class="conf l">LIKELY — date unset</span></td></tr>
+        <tr><td>Sep meeting</td><td>Fed decision — hike odds ≈50% post-NFP</td><td>All USD assets</td><td><span class="conf c">CERTAIN date · odds move daily</span></td></tr>
+        <tr><td>Sep meeting</td><td>ECB — 2nd hike still market-favoured, 3rd priced out</td><td>EURUSD</td><td><span class="conf l">LIKELY</span></td></tr>
+        <tr><td>TBC</td><td>SBP MPC — verify date on sbp.org.pk</td><td>PSX · PKR · your desk</td><td><span class="conf l">DATE NOT VERIFIED</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- DESK READ -->
+  <div class="panel wide commentary">
+    <div class="panel-head"><h2>DESK READ — ONE SCREEN</h2></div>
+    <div class="panel-body">
+      <p><span class="tag">MACRO SPINE ▸</span> Everything on this board is one trade expressed five ways: the US–Iran de-escalation. Oil −24% on the month → Pakistan import bill relief → PSX record run + CPI easing to 11.07% → SBP easing hopes. Simultaneously, cheap oil + weak NFP (57K) → Fed hike odds halved → real yields soften → gold/silver bid → DXY capped → EUR/USD holds 1.1435 support.</p>
+      <p><span class="tag">THE RISK ▸</span> Single point of failure: if the ceasefire breaks, every panel above reverses at once. These five instruments are currently one correlated position, not diversification.</p>
+      <p><span class="tag">TENSION TO WATCH ▸</span> US PPI at 6.5% vs CPI 4.2% says pipeline inflation isn't dead while the market prices a friendlier Fed off one soft jobs print. If July CPI surprises hot, the "no urgency" Warsh line dies and rates/gold/EURUSD all whipsaw.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// Network status pill
+function setNet(){
+  var el = document.getElementById('netstat');
+  if(navigator.onLine){ el.textContent='● ONLINE'; el.className='net on'; }
+  else{ el.textContent='● OFFLINE — snapshot layer only'; el.className='net off'; }
+}
+window.addEventListener('online', setNet);
+window.addEventListener('offline', setNet);
+setNet();
+
+// Hide TV fallbacks once widgets actually load
+setTimeout(function(){
+  document.querySelectorAll('.tv-shell').forEach(function(shell){
+    if(shell.querySelector('iframe')){
+      var fb = shell.querySelector('.tv-fallback'); if(fb) fb.style.display='none';
+    }
+  });
+}, 6000);
+
+// Show install hint only when running in a plain browser tab (not installed)
+var standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if(!standalone){ document.getElementById('install-hint').style.display='block'; }
+
+// Register service worker (required for install on Chrome/Edge; harmless on iOS)
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(function(){ /* file:// or unsupported — app still works */ });
+}
+</script>
+
+</body>
+</html>
